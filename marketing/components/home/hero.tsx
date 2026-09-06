@@ -62,7 +62,7 @@ export function Hero() {
             <Button
               size="lg"
               nativeButton={false}
-              className="h-12 px-6 text-base font-bold"
+              className="h-12 w-full px-6 text-base font-bold sm:w-auto"
               render={
                 <Link href="/contact" data-icon="inline-end">
                   資料請求（無料）
@@ -74,7 +74,7 @@ export function Hero() {
               size="lg"
               variant="ghost"
               nativeButton={false}
-              className="h-12 px-4 text-base font-medium"
+              className="h-12 w-full px-4 text-base font-medium sm:w-auto"
               render={
                 <Link href="/features" data-icon="inline-start">
                   <PlayCircle className="size-5" />

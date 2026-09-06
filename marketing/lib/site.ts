@@ -19,6 +19,6 @@ export const socialLinks = [
   { label: 'TikTok', href: 'https://www.tiktok.com/@garagekarte' },
   {
     label: '楽天ROOM(カー用品)',
-    href: 'https://room.rakuten.co.jp/room_0c1e9d21b8/1700388861567128',
+    href: 'https://room.rakuten.co.jp/room_0c1e9d21b8/1800012574287149',
   },
 ] as const

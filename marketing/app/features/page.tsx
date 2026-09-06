@@ -76,7 +76,7 @@ export default function FeaturesPage() {
           <Button
             size="lg"
             nativeButton={false}
-            className="h-12 px-6 text-base font-bold"
+            className="h-12 w-full px-6 text-base font-bold whitespace-normal sm:w-auto sm:whitespace-nowrap"
             render={
               <Link href="/contact" data-icon="inline-end">
                 資料請求・お問い合わせ

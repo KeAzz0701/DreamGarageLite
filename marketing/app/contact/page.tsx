@@ -36,7 +36,7 @@ export default function ContactPage() {
                   <p className="text-sm font-bold">メール</p>
                   <a
                     href="mailto:info@dreamgaragelite.com"
-                    className="mt-1 block text-xl font-black text-primary"
+                    className="mt-1 block text-base font-black break-all text-primary sm:text-lg md:text-xl"
                   >
                     info@dreamgaragelite.com
                   </a>

@@ -20,7 +20,7 @@ export function FinalCta() {
               <Button
                 size="lg"
                 nativeButton={false}
-                className="h-12 px-6 text-base font-bold"
+                className="h-12 w-full px-6 text-base font-bold whitespace-normal sm:w-auto sm:whitespace-nowrap"
                 render={
                   <Link href="/contact" data-icon="inline-end">
                     資料請求・お問い合わせ
@@ -38,7 +38,7 @@ export function FinalCta() {
             </p>
             <a
               href="mailto:info@dreamgaragelite.com"
-              className="mt-2 block text-2xl font-black text-primary hover:opacity-80 md:text-3xl"
+              className="mt-2 block text-lg font-black break-all text-primary hover:opacity-80 sm:text-xl md:text-2xl lg:text-3xl"
             >
               info@dreamgaragelite.com
             </a>
