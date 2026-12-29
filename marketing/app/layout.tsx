@@ -1,6 +1,6 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Noto_Sans_JP, Noto_Sans_Mono } from 'next/font/google'
+import { Noto_Sans_JP, Noto_Sans_Mono, Shippori_Mincho } from 'next/font/google'
 import './globals.css'
 import { SiteHeader } from '@/components/site-header'
 import { SiteFooter } from '@/components/site-footer'
@@ -9,6 +9,13 @@ const notoSansJP = Noto_Sans_JP({
   subsets: ['latin'],
   weight: ['400', '500', '700', '900'],
   variable: '--font-noto-sans-jp',
+  display: 'swap',
+})
+
+const shippori = Shippori_Mincho({
+  subsets: ['latin'],
+  weight: ['500', '700', '800'],
+  variable: '--font-shippori',
   display: 'swap',
 })
 
@@ -31,7 +38,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#24262b',
+  themeColor: '#0e0e10',
   colorScheme: 'light',
 }
 
@@ -41,7 +48,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="ja" className={`${notoSansJP.variable} ${notoSansMono.variable} bg-background`}>
+    <html lang="ja" className={`${notoSansJP.variable} ${notoSansMono.variable} ${shippori.variable} bg-background`}>
       <body className="overflow-x-hidden antialiased font-sans">
         <SiteHeader />
         {children}

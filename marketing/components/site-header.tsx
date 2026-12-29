@@ -3,29 +3,23 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, X, Wrench } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { navItems, siteConfig } from '@/lib/site'
+import { Menu, X, ArrowRight } from 'lucide-react'
+import { navItems } from '@/lib/site'
 import { cn } from '@/lib/utils'
+import { BrandMark } from '@/components/brand-mark'
 
 export function SiteHeader() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/80 bg-background/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:h-18 md:px-6">
-        <Link href="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
-          <span className="flex size-9 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-            <Wrench className="size-5 text-primary" aria-hidden="true" />
-          </span>
-          <span className="flex flex-col leading-tight">
-            <span className="text-base font-bold tracking-tight">{siteConfig.productName}</span>
-            <span className="text-[10px] font-medium text-muted-foreground">by {siteConfig.companyName}</span>
-          </span>
+    <header className="sticky top-0 z-50 border-b border-gold/15 bg-[#0e0e10]/92 text-[#f3eee4] backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 md:h-20 md:px-8">
+        <Link href="/" onClick={() => setOpen(false)} aria-label="ガレージ・カルテ ホーム">
+          <BrandMark tone="dark" />
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="メインナビゲーション">
+        <nav className="hidden items-center gap-8 md:flex" aria-label="メインナビゲーション">
           {navItems.map((item) => {
             const active = pathname === item.href
             return (
@@ -33,39 +27,39 @@ export function SiteHeader() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  'rounded-md px-3 py-2 text-sm font-medium transition-colors hover:text-primary',
-                  active ? 'text-primary' : 'text-foreground/80',
+                  'relative py-2 text-[13px] tracking-[0.14em] transition-colors hover:text-gold',
+                  active ? 'text-gold' : 'text-[#f3eee4]/75',
                 )}
               >
                 {item.label}
+                {active && <span className="absolute inset-x-0 -bottom-0.5 h-px bg-gold" aria-hidden="true" />}
               </Link>
             )
           })}
         </nav>
 
-        <div className="hidden md:block">
-          <Button
-            size="lg"
-            nativeButton={false}
-            className="font-bold"
-            render={<Link href="/contact">資料請求</Link>}
-          />
-        </div>
+        <Link
+          href="/monitor"
+          className="hidden items-center gap-2 border border-gold/60 px-5 py-2.5 text-[13px] tracking-[0.14em] text-gold transition-colors hover:bg-gold hover:text-[#0e0e10] md:inline-flex"
+        >
+          モニター募集
+          <ArrowRight className="size-3.5" aria-hidden="true" />
+        </Link>
 
         <button
           type="button"
-          className="inline-flex size-10 items-center justify-center rounded-md text-foreground md:hidden"
+          className="inline-flex size-10 items-center justify-center text-[#f3eee4] md:hidden"
           aria-label={open ? 'メニューを閉じる' : 'メニューを開く'}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
-          {open ? <X className="size-6" /> : <Menu className="size-6" />}
+          {open ? <X className="size-6" strokeWidth={1.5} /> : <Menu className="size-6" strokeWidth={1.5} />}
         </button>
       </div>
 
       {open && (
-        <div className="border-t border-border bg-background md:hidden">
-          <nav className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4" aria-label="モバイルナビゲーション">
+        <div className="border-t border-gold/15 bg-[#0e0e10] md:hidden">
+          <nav className="mx-auto flex max-w-6xl flex-col px-5 pt-2 pb-8" aria-label="モバイルナビゲーション">
             {navItems.map((item) => {
               const active = pathname === item.href
               return (
@@ -74,20 +68,30 @@ export function SiteHeader() {
                   href={item.href}
                   onClick={() => setOpen(false)}
                   className={cn(
-                    'rounded-md px-3 py-3 text-base font-medium transition-colors',
-                    active ? 'bg-muted text-primary' : 'text-foreground/90 hover:bg-muted',
+                    'flex items-center justify-between border-b border-[#f3eee4]/10 py-4 font-serif text-[17px] tracking-[0.12em]',
+                    active ? 'text-gold' : 'text-[#f3eee4]/90',
                   )}
                 >
                   {item.label}
+                  <ArrowRight className="size-4 text-gold/70" aria-hidden="true" />
                 </Link>
               )
             })}
-            <Button
-              size="lg"
-              nativeButton={false}
-              className="mt-2 w-full font-bold"
-              render={<Link href="/contact" onClick={() => setOpen(false)}>資料請求</Link>}
-            />
+            <Link
+              href="/monitor"
+              onClick={() => setOpen(false)}
+              className="mt-7 flex h-13 items-center justify-center gap-2 bg-gold text-[15px] font-bold tracking-[0.14em] text-[#0e0e10]"
+            >
+              先行導入モニターに応募する
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/contact"
+              onClick={() => setOpen(false)}
+              className="mt-3 flex h-12 items-center justify-center border border-[#f3eee4]/25 text-[14px] tracking-[0.14em] text-[#f3eee4]/85"
+            >
+              資料請求
+            </Link>
           </nav>
         </div>
       )}

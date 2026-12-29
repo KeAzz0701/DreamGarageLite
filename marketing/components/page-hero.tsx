@@ -10,42 +10,40 @@ export function PageHero({
   description,
 }: {
   eyebrow: string
-  title: string
+  title: React.ReactNode
   description: string
 }) {
   return (
-    <section className="relative overflow-hidden border-b border-border bg-muted/60">
-      {/* トップページと同じ「黒画面から浮き出る」導入演出をサブページにも適用 */}
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 z-20 bg-[#0a0a0b]"
-        initial={{ opacity: 1 }}
-        animate={{ opacity: 0 }}
-        transition={{ duration: 0.8, ease: EASE }}
+    <section className="relative overflow-hidden bg-[#0e0e10] text-[#f3eee4]">
+      <div className="hairline-grid pointer-events-none absolute inset-0" aria-hidden="true" />
+      <div
+        className="pointer-events-none absolute -top-40 right-[-10%] size-[520px] rounded-full bg-[radial-gradient(circle,rgba(201,169,110,0.16),transparent_65%)]"
+        aria-hidden="true"
       />
 
-      <div className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-20">
-        <motion.p
-          initial={{ opacity: 0, x: -24 }}
+      <div className="relative mx-auto max-w-6xl px-5 pt-20 pb-16 md:px-8 md:pt-28 md:pb-24">
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6, delay: 0.3, ease: EASE }}
-          className="text-sm font-bold tracking-wide text-primary"
+          transition={{ duration: 0.8, delay: 0.1, ease: EASE }}
+          className="flex items-center gap-4"
         >
-          {eyebrow}
-        </motion.p>
+          <span className="gold-rule" aria-hidden="true" />
+          <p className="eyebrow text-gold">{eyebrow}</p>
+        </motion.div>
         <motion.h1
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.42, ease: EASE }}
-          className="mt-3 text-balance text-3xl font-black tracking-tight md:text-5xl"
+          transition={{ duration: 0.9, delay: 0.2, ease: EASE }}
+          className="mt-6 text-[1.75rem] leading-[1.5] md:text-[3.25rem] md:leading-[1.35]"
         >
           {title}
         </motion.h1>
         <motion.p
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.55, ease: EASE }}
-          className="mt-4 max-w-2xl text-pretty leading-relaxed text-muted-foreground md:text-lg"
+          transition={{ duration: 0.9, delay: 0.35, ease: EASE }}
+          className="mt-7 max-w-2xl text-pretty text-[15px] leading-loose text-[#f3eee4]/70 md:text-base"
         >
           {description}
         </motion.p>

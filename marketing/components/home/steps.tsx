@@ -14,7 +14,7 @@ const steps = [
   {
     no: '03',
     title: '初期設定・データ登録',
-    description: '既存の顧客・車両データの取り込みや初期設定を、専任スタッフがサポートします。',
+    description: '既存の顧客・車両データの取り込みや初期設定を、開発者が直接サポートします。',
   },
   {
     no: '04',
@@ -25,26 +25,34 @@ const steps = [
 
 export function Steps() {
   return (
-    <section className="bg-muted/60 py-16 md:py-24">
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
-        <Reveal direction="left" className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-bold tracking-wide text-primary">FLOW</p>
-          <h2 className="mt-3 text-balance text-3xl font-black tracking-tight md:text-4xl">導入の流れ</h2>
-          <p className="mt-4 text-pretty leading-relaxed text-muted-foreground">
-            お問い合わせから運用開始まで、専任スタッフがしっかりサポートします。
+    <section className="border-t border-border bg-muted/50 py-24 md:py-36">
+      <div className="mx-auto max-w-6xl px-5 md:px-8">
+        <Reveal direction="up" className="max-w-2xl">
+          <div className="flex items-center gap-4">
+            <span className="h-px w-12 bg-primary" aria-hidden="true" />
+            <p className="eyebrow text-primary">Flow</p>
+          </div>
+          <h2 className="mt-6 text-[1.85rem] leading-[1.5] md:text-[2.6rem]">導入の流れ</h2>
+          <p className="mt-6 text-pretty text-[15px] leading-loose text-muted-foreground">
+            お問い合わせから運用開始まで、開発者が直接サポートします。
           </p>
         </Reveal>
 
-        <RevealGroup
-          direction="up"
-          staggerDelay={0.12}
-          className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4"
-        >
-          {steps.map((step) => (
-            <div key={step.no} className="relative rounded-2xl border border-border bg-card p-7">
-              <span className="text-3xl font-black text-primary/30">{step.no}</span>
-              <h3 className="mt-3 text-lg font-bold">{step.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.description}</p>
+        <RevealGroup direction="up" staggerDelay={0.12} className="mt-16 grid md:mt-20 md:grid-cols-4">
+          {steps.map((step, i) => (
+            <div
+              key={step.no}
+              className={`relative border-l border-primary/30 py-2 pl-7 pb-12 md:border-l-0 md:border-t md:pt-10 md:pr-8 md:pb-0 md:pl-0 ${
+                i === steps.length - 1 ? 'pb-0' : ''
+              }`}
+            >
+              <span
+                className="absolute top-3 -left-[5px] size-2.5 rotate-45 bg-primary md:-top-[5px] md:left-0"
+                aria-hidden="true"
+              />
+              <span className="eyebrow text-primary">Step {step.no}</span>
+              <h3 className="mt-3 text-[1.2rem] leading-snug">{step.title}</h3>
+              <p className="mt-3 text-[14px] leading-loose text-muted-foreground">{step.description}</p>
             </div>
           ))}
         </RevealGroup>
