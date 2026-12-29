@@ -27,6 +27,8 @@
   --color-asphalt-foreground: var(--asphalt-foreground);
 
   --font-sans: var(--font-noto-sans-jp), 'Noto Sans JP Fallback', sans-serif;
+  --font-serif: var(--font-shippori), 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --color-gold: var(--gold);
   --font-mono: var(--font-noto-sans-mono), monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
@@ -38,42 +40,45 @@
 
 :root {
   color-scheme: light;
-  --radius: 0.75rem;
+  --radius: 0.375rem;
 
-  /* warm paper / cream */
-  --background: #eae7e0;
-  /* near-black ink */
-  --foreground: #1e2023;
+  /* ivory paper */
+  --background: #f6f3ed;
+  /* deep ink */
+  --foreground: #141416;
 
-  --card: #f4f2ec;
-  --card-foreground: #1e2023;
+  --card: #fcfaf6;
+  --card-foreground: #141416;
 
-  --popover: #f4f2ec;
-  --popover-foreground: #1e2023;
+  --popover: #fcfaf6;
+  --popover-foreground: #141416;
 
-  /* vivid orange accent */
-  --primary: #e8592e;
-  --primary-foreground: #fdfbf7;
+  /* antique gold (accent) */
+  --primary: #8a6a36;
+  --primary-foreground: #fffdf8;
 
-  /* dark asphalt gray */
-  --secondary: #24262b;
-  --secondary-foreground: #eae7e0;
+  /* near-black */
+  --secondary: #0e0e10;
+  --secondary-foreground: #ece6da;
 
-  --muted: #ddd9cf;
-  --muted-foreground: #63625d;
+  --muted: #ebe6dc;
+  --muted-foreground: #66625a;
 
-  --accent: #e8592e;
-  --accent-foreground: #fdfbf7;
+  --accent: #8a6a36;
+  --accent-foreground: #fffdf8;
 
-  --destructive: #c0392b;
+  --destructive: #b3362a;
 
-  --border: #d3cec2;
-  --input: #cfc9bc;
-  --ring: #e8592e;
+  --border: #ddd5c6;
+  --input: #d3cab9;
+  --ring: #8a6a36;
 
-  /* dark asphalt sections */
-  --asphalt: #24262b;
-  --asphalt-foreground: #eae7e0;
+  /* dark sections */
+  --asphalt: #0e0e10;
+  --asphalt-foreground: #ece6da;
+
+  /* light gold for use on dark backgrounds */
+  --gold: #c9a96e;
 }
 
 @layer base {
@@ -82,5 +87,37 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: 'palt';
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+}
+
+@layer utilities {
+  /* 英字の小見出し(EYEBROW) */
+  .eyebrow {
+    font-family: var(--font-serif);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+  }
+  /* 細い金のライン */
+  .gold-rule {
+    display: block;
+    height: 1px;
+    width: 3rem;
+    background: linear-gradient(90deg, var(--gold), transparent);
+  }
+  .hairline-grid {
+    background-image:
+      linear-gradient(to right, rgb(201 169 110 / 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(201 169 110 / 0.07) 1px, transparent 1px);
+    background-size: 56px 56px;
   }
 }

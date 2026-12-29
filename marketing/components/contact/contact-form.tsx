@@ -40,7 +40,7 @@ function validate(fields: Fields): Errors {
 }
 
 const fieldBase =
-  'w-full rounded-lg border bg-background px-4 py-3 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-primary focus:ring-3 focus:ring-primary/20'
+  'w-full rounded-sm border bg-background px-4 py-3.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-primary focus:ring-3 focus:ring-primary/20'
 
 export function ContactForm() {
   const [fields, setFields] = useState<Fields>(initialFields)
@@ -75,7 +75,7 @@ export function ContactForm() {
 
   if (status === 'success') {
     return (
-      <div className="flex flex-col items-center rounded-2xl border border-border bg-card p-10 text-center">
+      <div className="flex flex-col items-center border border-border border-t-2 border-t-primary bg-card p-10 text-center">
         <span className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
           <CheckCircle2 className="size-8" aria-hidden="true" />
         </span>
@@ -96,7 +96,7 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="rounded-2xl border border-border bg-card p-6 md:p-8">
+    <form onSubmit={handleSubmit} noValidate className="border border-border border-t-2 border-t-primary bg-card p-6 shadow-[0_30px_60px_-30px_rgba(14,14,16,0.25)] md:p-10">
       <div className="grid gap-5">
         <Field label="会社名" htmlFor="company" required error={errors.company}>
           <input
@@ -178,7 +178,7 @@ export function ContactForm() {
         type="submit"
         size="lg"
         disabled={status === 'submitting'}
-        className="mt-7 h-12 w-full text-base font-bold"
+        className="mt-8 h-14 w-full rounded-sm bg-[#0e0e10] text-[15px] font-bold tracking-[0.16em] text-[#f3eee4] hover:bg-[#0e0e10]/85"
       >
         {status === 'submitting' ? (
           <>
