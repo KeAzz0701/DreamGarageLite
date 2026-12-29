@@ -14,7 +14,7 @@ const steps = [
   {
     no: '03',
     title: '初期設定・データ登録',
-    description: '既存の顧客・車両データの取り込みや初期設定を、専任スタッフがサポートします。',
+    description: '既存の顧客・車両データの取り込みや初期設定を、開発者が直接サポートします。',
   },
   {
     no: '04',
@@ -34,7 +34,7 @@ export function Steps() {
           </div>
           <h2 className="mt-6 text-[1.85rem] leading-[1.5] md:text-[2.6rem]">導入の流れ</h2>
           <p className="mt-6 text-pretty text-[15px] leading-loose text-muted-foreground">
-            お問い合わせから運用開始まで、専任スタッフがしっかりサポートします。
+            お問い合わせから運用開始まで、開発者が直接サポートします。
           </p>
         </Reveal>
 

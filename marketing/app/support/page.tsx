@@ -24,7 +24,7 @@ const faqCategories: { category: string; items: FaqItem[] }[] = [
       {
         question: '今使っている顧客データを移行できますか？',
         answer:
-          'ExcelやCSV形式のデータからの移行に対応予定です。移行作業は専任スタッフがサポートいたしますので、お気軽にご相談ください。',
+          'ExcelやCSV形式のデータからの移行に対応予定です。移行作業は開発者が直接サポートいたしますので、お気軽にご相談ください。',
       },
     ],
   },
@@ -98,7 +98,7 @@ export default function SupportPage() {
               <div>
                 <h2 className="text-base font-bold">お問い合わせサポート</h2>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  疑問やお困りごとは専任スタッフが対応します。
+                  疑問やお困りごとは開発者が直接対応します。
                 </p>
                 <Link
                   href="/contact"
