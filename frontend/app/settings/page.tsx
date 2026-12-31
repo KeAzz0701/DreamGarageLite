@@ -52,7 +52,13 @@ export default function SettingsPage() {
   });
   const [staffJoinCode, setStaffJoinCode] = useState('');
   const [staffLinks, setStaffLinks] = useState<
-    { id: number; displayName: string | null; joinedAt: string; staffAccessCode: string | null }[]
+    {
+      id: number;
+      displayName: string | null;
+      joinedAt: string;
+      approvedAt: string | null;
+      staffAccessCode: string | null;
+    }[]
   >([]);
   const [isStaff, setIsStaff] = useState(false);
 
@@ -115,9 +121,7 @@ export default function SettingsPage() {
     const staffLineInfo = await api<{ joinCode: string }>('/company/staff-line-info');
     setStaffJoinCode(staffLineInfo.joinCode);
 
-    const staffLinkList = await api<
-      { id: number; displayName: string | null; joinedAt: string; staffAccessCode: string | null }[]
-    >('/company/staff-line-links');
+    const staffLinkList = await api<typeof staffLinks>('/company/staff-line-links');
     setStaffLinks(staffLinkList);
   }
 
@@ -190,6 +194,41 @@ export default function SettingsPage() {
     try {
       await api(`/company/staff-line-links/${id}`, { method: 'DELETE' });
       setStaffLinks((links) => links.filter((l) => l.id !== id));
+    } catch (e: any) {
+      alert(extractErrorMessage(e));
+    }
+  }
+
+  async function approveStaffLink(id: number) {
+    if (
+      !window.confirm(
+        'この参加申請を承認しますか？承認すると、この人に入室IDが届き、毎朝のお客様一覧の通知とガレージ・カルテへのログインが使えるようになります。心当たりのない申請は承認しないでください。',
+      )
+    )
+      return;
+
+    try {
+      await api(`/company/staff-line-links/${id}/approve`, { method: 'POST' });
+      const staffLinkList = await api<typeof staffLinks>('/company/staff-line-links');
+      setStaffLinks(staffLinkList);
+    } catch (e: any) {
+      alert(extractErrorMessage(e));
+    }
+  }
+
+  async function regenerateStaffJoinCode() {
+    if (
+      !window.confirm(
+        '社員用の参加コード(QRコード)を作り直しますか？今までのコードとQRコードはすぐに使えなくなります。登録済みのスタッフはそのまま使えます。',
+      )
+    )
+      return;
+
+    try {
+      const { joinCode } = await api<{ joinCode: string }>('/company/staff-join-code/regenerate', {
+        method: 'POST',
+      });
+      setStaffJoinCode(joinCode);
     } catch (e: any) {
       alert(extractErrorMessage(e));
     }
@@ -507,6 +546,7 @@ export default function SettingsPage() {
           <p className="note mb-3">
             このQRコードを社員のLINEで読み取っていただくと、毎朝6時ごろに本日のご予約と、車検満了日が2ヶ月以内のお客様一覧(お名前・車両名・電話番号・住所)が届くほか、会社パスワードを教えなくても「入室ID」でガレージ・カルテにログインできるようになります。
             お客様用の連携コードとは別枠なので、お客様には表示しないでください。連携を解除すると、その社員はログインもできなくなります。
+            QRコードを読み取った人は「承認待ち」として下に表示され、ここで承認するまでは通知もログインも届きません。QRコードを見せてはいけない人に見られた場合は、「参加コードを作り直す」を押してください。
           </p>
 
           {staffJoinCode && (
@@ -529,24 +569,63 @@ export default function SettingsPage() {
                     💬 このスマホの公式LINEを開く
                   </a>
                   <div className="text-xs text-[var(--muted)] mt-1">
-                    タップすると公式LINEのトーク画面が開き、参加コードが入力欄に自動で入ります。送信ボタンを押すだけで連携完了です。
+                    タップすると公式LINEのトーク画面が開き、参加コードが入力欄に自動で入ります。送信すると参加申請になり、この画面で承認すると連携完了です。
                   </div>
+                  <button onClick={regenerateStaffJoinCode} className="btn btn-ghost btn-sm mt-2">
+                    🔄 参加コードを作り直す
+                  </button>
                 </div>
               ) : (
                 <div className="text-sm">
                   参加コード：<span className="mono font-bold">GKSTAFF-{staffJoinCode}</span>
+                  <button onClick={regenerateStaffJoinCode} className="btn btn-ghost btn-sm ml-2">
+                    🔄 参加コードを作り直す
+                  </button>
                 </div>
               )}
 
               <div className="flex-1 min-w-[220px]">
+                {staffLinks.some((s) => !s.approvedAt) && (
+                  <div className="mb-4">
+                    <div className="kicker mono text-xs text-[var(--muted)] mb-2">
+                      承認待ち（{staffLinks.filter((s) => !s.approvedAt).length}名）
+                    </div>
+                    {staffLinks
+                      .filter((s) => !s.approvedAt)
+                      .map((s) => (
+                        <div key={s.id} className="minirow">
+                          <span className="l">{s.displayName ?? '(表示名未取得)'}</span>
+                          <span className="r flex items-center gap-2">
+                            <span className="mono text-xs text-[var(--muted)]">
+                              {new Date(s.joinedAt).toLocaleDateString('ja-JP')}
+                            </span>
+                            <button
+                              onClick={() => approveStaffLink(s.id)}
+                              className="btn btn-primary btn-sm"
+                            >
+                              承認
+                            </button>
+                            <button
+                              onClick={() => removeStaffLink(s.id)}
+                              className="btn-icon"
+                              title="申請を取り消す"
+                            >
+                              ✕
+                            </button>
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                )}
+
                 <div className="kicker mono text-xs text-[var(--muted)] mb-2">
-                  登録済みスタッフ（{staffLinks.length}名）
+                  登録済みスタッフ（{staffLinks.filter((s) => s.approvedAt).length}名）
                 </div>
 
-                {staffLinks.length === 0 ? (
+                {staffLinks.filter((s) => s.approvedAt).length === 0 ? (
                   <div className="empty">まだ誰も登録していません。</div>
                 ) : (
-                  staffLinks.map((s) => (
+                  staffLinks.filter((s) => s.approvedAt).map((s) => (
                     <div key={s.id} className="minirow">
                       <span className="l">
                         {s.displayName ?? '(表示名未取得)'}

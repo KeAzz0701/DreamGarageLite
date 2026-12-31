@@ -38,12 +38,32 @@ export class CompanyController {
     return { joinCode };
   }
 
+  // 社員用参加コードを作り直す。古いコードはこの時点で使えなくなる(参加済みの社員はそのまま)
+  @UseGuards(OwnerOnlyGuard)
+  @Post('staff-join-code/regenerate')
+  async regenerateStaffJoinCode() {
+    const company = this.tenantContext.current()!.company;
+    const joinCode = await this.lineService.regenerateStaffJoinCode(company);
+
+    return { joinCode };
+  }
+
   @UseGuards(OwnerOnlyGuard)
   @Get('staff-line-links')
   async getStaffLineLinks() {
     const company = this.tenantContext.current()!.company;
 
     return this.lineService.listStaffLinks(company);
+  }
+
+  // 参加申請を承認する。承認するまで、その人には通知もログインも届かない
+  @UseGuards(OwnerOnlyGuard)
+  @Post('staff-line-links/:id/approve')
+  async approveStaffLineLink(@Param('id', ParseIntPipe) id: number) {
+    const company = this.tenantContext.current()!.company;
+
+    await this.lineService.approveStaffLink(company, id);
+    return { ok: true };
   }
 
   @UseGuards(OwnerOnlyGuard)

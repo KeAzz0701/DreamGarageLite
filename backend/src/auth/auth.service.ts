@@ -68,7 +68,8 @@ export class AuthService {
       include: { companyAccount: true },
     });
 
-    if (!staffLink || !staffLink.companyAccount.isActive) {
+    // 承認待ちの参加申請(approvedAtが空)ではログインさせない
+    if (!staffLink || !staffLink.approvedAt || !staffLink.companyAccount.isActive) {
       throw new UnauthorizedException(STAFF_LOGIN_ERROR);
     }
 

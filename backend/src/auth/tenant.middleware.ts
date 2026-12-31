@@ -45,7 +45,7 @@ export class TenantMiddleware implements NestMiddleware {
         where: { id: payload.staffLinkId },
       });
 
-      if (!staffLink || staffLink.companyAccountId !== company.id) {
+      if (!staffLink || !staffLink.approvedAt || staffLink.companyAccountId !== company.id) {
         next();
         return;
       }
