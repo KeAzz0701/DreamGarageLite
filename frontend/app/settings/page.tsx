@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, apiBaseUrl, extractErrorMessage } from '@/lib/api';
 import GoogleCalendarIntegrationCard from '@/components/settings/GoogleCalendarIntegrationCard';
+import { QrCodeImage } from '@/components/ui/QrCodeImage';
 
 const LINE_BASIC_ID = process.env.NEXT_PUBLIC_LINE_BASIC_ID;
 
@@ -512,13 +513,11 @@ export default function SettingsPage() {
             <div className="flex flex-wrap items-start gap-6">
               {LINE_BASIC_ID ? (
                 <div className="text-center">
-                  <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(
-                      `https://line.me/R/oaMessage/${LINE_BASIC_ID}/?${encodeURIComponent('GKSTAFF-' + staffJoinCode)}`,
-                    )}`}
+                  <QrCodeImage
+                    value={`https://line.me/R/oaMessage/${LINE_BASIC_ID}/?${encodeURIComponent('GKSTAFF-' + staffJoinCode)}`}
+                    size={180}
                     alt="社員用LINE参加QRコード"
                     className="mx-auto"
-                    style={{ width: 180, height: 180 }}
                   />
                   <div className="mono mt-2 text-sm">GKSTAFF-{staffJoinCode}</div>
                   <a
