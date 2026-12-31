@@ -42,8 +42,9 @@ export class StaffDigestService {
   }
 
   private async sendForCurrentTenant(company: CompanyAccount): Promise<number> {
+    // 承認待ちの参加申請には送らない(お客様の氏名・電話・住所を含むため)
     const staffLinks = await this.masterPrisma.lineStaffLink.findMany({
-      where: { companyAccountId: company.id },
+      where: { companyAccountId: company.id, approvedAt: { not: null } },
     });
 
     if (staffLinks.length === 0) return 0;

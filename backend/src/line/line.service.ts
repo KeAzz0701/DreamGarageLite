@@ -1,11 +1,14 @@
 // backend/src/line/line.service.ts
 
 import {
+  BadRequestException,
   Inject,
   Injectable,
   Logger,
+  NotFoundException,
   forwardRef,
 } from '@nestjs/common';
+import { randomInt } from 'crypto';
 import { validateSignature, messagingApi, webhook } from '@line/bot-sdk';
 import type { CompanyAccount } from '.prisma/master-client';
 import { CustomerService } from '../customer/customer.service';
@@ -34,6 +37,17 @@ const STAFF_JOIN_PATTERN = /^GKSTAFF-([A-Z0-9]{6,20})$/;
 const BARE_STAFF_CODE_PATTERN = /^[A-Z0-9]{6,20}$/;
 const STAFF_JOIN_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const STAFF_ACCESS_CODE_LENGTH = 10;
+const STAFF_JOIN_CODE_LENGTH = 8;
+const STAFF_PENDING_MESSAGE =
+  '社員としての参加申請はお店の承認待ちです。承認されると、このLINEで入室IDをお知らせします。';
+
+/** 社員用の参加コード・入室IDに使う、推測されにくいランダム文字列を作る */
+function generateStaffCode(length: number): string {
+  return Array.from(
+    { length },
+    () => STAFF_JOIN_CODE_CHARS[randomInt(STAFF_JOIN_CODE_CHARS.length)],
+  ).join('');
+}
 // 顧客詳細のLINE画面は開いている間5秒間隔でポーリングするため、その間隔より
 // 十分長い(=閉じたら速やかに「見ていない」判定に戻る)しきい値にする
 const STAFF_VIEWING_THRESHOLD_MS = 15_000;
@@ -474,14 +488,26 @@ export class LineService {
       return;
     }
 
+    // 承認待ち(approvedAtが空)の参加申請は、社員としての機能の対象にしない
     const staffLinks = await this.masterPrisma.lineStaffLink.findMany({
-      where: { lineUserId },
+      where: { lineUserId, approvedAt: { not: null } },
       include: { companyAccount: true },
     });
 
     const links = await this.findLinksForUser(lineUserId);
 
     if (staffLinks.length === 0 && links.length === 0) {
+      const pendingStaffLink = await this.masterPrisma.lineStaffLink.findFirst({
+        where: { lineUserId, approvedAt: null },
+      });
+
+      if (pendingStaffLink) {
+        await this.reply(replyToken, [
+          { type: 'text', text: STAFF_PENDING_MESSAGE },
+        ]);
+        return;
+      }
+
       await this.reply(replyToken, [
         {
           type: 'text',
@@ -899,7 +925,7 @@ export class LineService {
         );
 
         const staffLinks = await this.masterPrisma.lineStaffLink.findMany({
-          where: { companyAccountId: company.id },
+          where: { companyAccountId: company.id, approvedAt: { not: null } },
         });
 
         for (const staffLink of staffLinks) {
@@ -1031,26 +1057,114 @@ export class LineService {
   async ensureStaffJoinCode(company: CompanyAccount): Promise<string> {
     if (company.staffJoinCode) return company.staffJoinCode;
 
-    const code = Array.from(
-      { length: 8 },
-      () => STAFF_JOIN_CODE_CHARS[Math.floor(Math.random() * STAFF_JOIN_CODE_CHARS.length)],
-    ).join('');
-
-    await this.masterPrisma.companyAccount.update({
-      where: { id: company.id },
-      data: { staffJoinCode: code },
-    });
-
-    return code;
+    return this.assignNewStaffJoinCode(company);
   }
 
-  /** 設定画面に表示する、この会社に連携済みのスタッフ一覧 */
+  /** 設定画面から社員用参加コードを作り直す。古いコードはこの時点で使えなくなる
+   *  (参加済みの社員の連携はそのまま残る) */
+  async regenerateStaffJoinCode(company: CompanyAccount): Promise<string> {
+    return this.assignNewStaffJoinCode(company);
+  }
+
+  private async assignNewStaffJoinCode(company: CompanyAccount): Promise<string> {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const code = generateStaffCode(STAFF_JOIN_CODE_LENGTH);
+
+      try {
+        await this.masterPrisma.companyAccount.update({
+          where: { id: company.id },
+          data: { staffJoinCode: code },
+        });
+
+        return code;
+      } catch {
+        // ユニーク制約衝突。ごく低確率だが、その場合は別のコードで再試行する
+      }
+    }
+
+    throw new Error('社員用参加コードの生成に失敗しました。');
+  }
+
+  /** 設定画面に表示する、この会社のスタッフ一覧(承認待ちの参加申請を含む) */
   async listStaffLinks(company: CompanyAccount) {
     return this.masterPrisma.lineStaffLink.findMany({
       where: { companyAccountId: company.id },
       orderBy: { joinedAt: 'asc' },
-      select: { id: true, displayName: true, joinedAt: true, staffAccessCode: true },
+      select: {
+        id: true,
+        displayName: true,
+        joinedAt: true,
+        approvedAt: true,
+        staffAccessCode: true,
+      },
     });
+  }
+
+  /** 設定画面から、承認待ちの参加申請を承認する。承認した時点で入室IDを発行し、
+   *  本人のLINEへ案内する(それまでは毎朝の通知もログインも届かない) */
+  async approveStaffLink(company: CompanyAccount, id: number): Promise<void> {
+    const link = await this.masterPrisma.lineStaffLink.findFirst({
+      where: { id, companyAccountId: company.id },
+    });
+
+    if (!link) throw new NotFoundException('このスタッフは見つかりませんでした。');
+    if (link.approvedAt) return;
+
+    const approvedCount = await this.masterPrisma.lineStaffLink.count({
+      where: { companyAccountId: company.id, approvedAt: { not: null } },
+    });
+
+    const limits = await this.withCompany(company, () =>
+      this.licenseService.getCurrentPlanLimits(),
+    );
+
+    if (limits && approvedCount >= limits.maxUsers) {
+      throw new BadRequestException(
+        `現在のプランでは社員として登録できる人数の上限(${limits.maxUsers}名)に達しています。プランのアップグレードが必要です。`,
+      );
+    }
+
+    // 二重に押された場合でも案内を1回だけ送るよう、未承認の行だけを更新する
+    const updated = await this.masterPrisma.lineStaffLink.updateMany({
+      where: { id: link.id, approvedAt: null },
+      data: { approvedAt: new Date() },
+    });
+
+    if (updated.count === 0) return;
+
+    const staffAccessCode = await this.ensureStaffAccessCode(link.id);
+
+    try {
+      await this.pushStaffWelcome(link.lineUserId, company, staffAccessCode);
+    } catch (err) {
+      this.logger.warn(`承認したスタッフへの案内の送信に失敗しました: ${err}`);
+    }
+
+    const otherStaffLinks = await this.masterPrisma.lineStaffLink.findMany({
+      where: {
+        companyAccountId: company.id,
+        approvedAt: { not: null },
+        lineUserId: { not: link.lineUserId },
+      },
+    });
+
+    for (const staffLink of otherStaffLinks) {
+      try {
+        await this.pushMessage(
+          staffLink.lineUserId,
+          [
+            {
+              type: 'text',
+              text: `🆕 ${link.displayName ?? '新しいスタッフ'}さんが社員として連携しました。`,
+            },
+          ],
+          undefined,
+          true,
+        );
+      } catch (err) {
+        this.logger.warn(`新規スタッフ参加の通知に失敗しました: ${err}`);
+      }
+    }
   }
 
   /** 設定画面から、この会社のスタッフ連携を解除する(他社のリンクは触れない)。
@@ -1064,7 +1178,7 @@ export class LineService {
   /** 設定画面から、入室IDを再発行する(紛失・漏えい時用) */
   async regenerateStaffAccessCode(company: CompanyAccount, id: number): Promise<string | null> {
     const link = await this.masterPrisma.lineStaffLink.findFirst({
-      where: { id, companyAccountId: company.id },
+      where: { id, companyAccountId: company.id, approvedAt: { not: null } },
     });
 
     if (!link) return null;
@@ -1084,10 +1198,7 @@ export class LineService {
     }
 
     for (let attempt = 0; attempt < 10; attempt++) {
-      const code = Array.from(
-        { length: STAFF_ACCESS_CODE_LENGTH },
-        () => STAFF_JOIN_CODE_CHARS[Math.floor(Math.random() * STAFF_JOIN_CODE_CHARS.length)],
-      ).join('');
+      const code = generateStaffCode(STAFF_ACCESS_CODE_LENGTH);
 
       try {
         const updated = await this.masterPrisma.lineStaffLink.update({
@@ -1153,10 +1264,22 @@ export class LineService {
       },
     });
 
-    // 新規参加の場合のみ、プランごとの人数上限をチェックする(コード再送・再参加は制限しない)
+    // 参加申請済みでまだ承認されていない人がコードを再送した場合は、承認待ちであることだけ伝える
+    if (existingLink && !existingLink.approvedAt) {
+      await this.pushMessage(
+        lineUserId,
+        [{ type: 'text', text: STAFF_PENDING_MESSAGE }],
+        undefined,
+        true,
+      );
+      return;
+    }
+
+    // 新規参加の場合のみ、プランごとの人数上限をチェックする(コード再送・再参加は制限しない)。
+    // 数えるのは承認済みの社員だけ。承認時にも同じ上限を確認する
     if (!existingLink) {
       const currentStaffCount = await this.masterPrisma.lineStaffLink.count({
-        where: { companyAccountId: company.id },
+        where: { companyAccountId: company.id, approvedAt: { not: null } },
       });
 
       const limits = await this.withCompany(company, () =>
@@ -1189,44 +1312,83 @@ export class LineService {
       this.logger.warn(`スタッフのLINEプロフィール取得に失敗しました: ${err}`);
     }
 
-    const link = await this.masterPrisma.lineStaffLink.upsert({
+    // 承認済みの社員がコードを再送した場合は、これまでどおり入室IDを案内し直す
+    if (existingLink) {
+      if (displayName) {
+        await this.masterPrisma.lineStaffLink.update({
+          where: { id: existingLink.id },
+          data: { displayName },
+        });
+      }
+
+      const staffAccessCode = await this.ensureStaffAccessCode(existingLink.id);
+      await this.pushStaffWelcome(lineUserId, company, staffAccessCode);
+      return;
+    }
+
+    // 新規の参加は「申請」として登録するだけにし、経営者が設定画面で承認するまでは
+    // 入室IDの発行・毎朝の通知・ログインのいずれも行わない
+    await this.masterPrisma.lineStaffLink.upsert({
       where: {
         lineUserId_companyAccountId: {
           lineUserId,
           companyAccountId: company.id,
         },
       },
-      update: { displayName: displayName ?? undefined },
+      update: {},
       create: { lineUserId, companyAccountId: company.id, displayName },
     });
 
-    const staffAccessCode = await this.ensureStaffAccessCode(link.id);
+    // 承認済みの他のスタッフへ、参加申請が届いたことを知らせる
+    const otherStaffLinks = await this.masterPrisma.lineStaffLink.findMany({
+      where: {
+        companyAccountId: company.id,
+        approvedAt: { not: null },
+        lineUserId: { not: lineUserId },
+      },
+    });
 
-    // 新規参加の時だけ、既に登録済みの他のスタッフへ知らせる(コード再送では通知しない)
-    if (!existingLink) {
-      const otherStaffLinks = await this.masterPrisma.lineStaffLink.findMany({
-        where: { companyAccountId: company.id, lineUserId: { not: lineUserId } },
-      });
-
-      for (const staffLink of otherStaffLinks) {
-        try {
-          await this.pushMessage(
-            staffLink.lineUserId,
-            [
-              {
-                type: 'text',
-                text: `🆕 ${displayName ?? '新しいスタッフ'}さんが社員として連携しました。`,
-              },
-            ],
-            undefined,
-            true,
-          );
-        } catch (err) {
-          this.logger.warn(`新規スタッフ参加の通知に失敗しました: ${err}`);
-        }
+    for (const staffLink of otherStaffLinks) {
+      try {
+        await this.pushMessage(
+          staffLink.lineUserId,
+          [
+            {
+              type: 'text',
+              text:
+                `🆕 ${displayName ?? '新しいスタッフ'}さんから社員としての参加申請が届きました。\n` +
+                `心当たりがあれば、ガレージ・カルテの設定画面(社員用LINE連携)で承認してください。心当たりがない場合は承認せずに解除してください。`,
+            },
+          ],
+          undefined,
+          true,
+        );
+      } catch (err) {
+        this.logger.warn(`スタッフ参加申請の通知に失敗しました: ${err}`);
       }
     }
 
+    await this.pushMessage(
+      lineUserId,
+      [
+        {
+          type: 'text',
+          text:
+            `${company.displayName}に社員として参加を申請しました。\n` +
+            `お店の方が承認すると、このLINEで入室IDと毎朝のお知らせの案内をお送りします。`,
+        },
+      ],
+      undefined,
+      true,
+    );
+  }
+
+  /** 承認済みの社員へ、連携完了と入室IDを案内する */
+  private async pushStaffWelcome(
+    lineUserId: string,
+    company: CompanyAccount,
+    staffAccessCode: string,
+  ) {
     await this.pushMessage(
       lineUserId,
       [
@@ -1483,7 +1645,7 @@ export class LineService {
     if (!company) return;
 
     const staffLinks = await this.masterPrisma.lineStaffLink.findMany({
-      where: { companyAccountId: company.id },
+      where: { companyAccountId: company.id, approvedAt: { not: null } },
     });
 
     if (staffLinks.length === 0) return;

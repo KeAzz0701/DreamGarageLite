@@ -110,6 +110,8 @@ model LineCompanyLink {
 // 社員用のLINE連携。会社に1つの参加コード(staffJoinCode)を共有して使う。
 // 顧客(LineCompanyLink)とは別枠で、毎朝の一括通知の送信先として使う。
 // staffAccessCodeはガレージ・カルテへのログイン(入室ID)にも使う個人別の合言葉。
+// approvedAtが空の行は「参加申請中」。経営者が設定画面で承認するまでは、
+// 毎朝の通知・各種通知・入室IDでのログインのいずれの対象にもしない。
 model LineStaffLink {
   id               Int            @id @default(autoincrement())
 
@@ -123,6 +125,7 @@ model LineStaffLink {
   lastActiveAt     DateTime       @default(now())
 
   joinedAt         DateTime       @default(now())
+  approvedAt       DateTime?
 
   @@unique([lineUserId, companyAccountId])
 }
