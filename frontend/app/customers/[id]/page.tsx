@@ -9,6 +9,7 @@ import { api, extractErrorMessage } from '@/lib/api';
 import { usePlanLimits } from '@/lib/usePlanLimits';
 import { PlanGatedLink } from '@/components/ui/PlanGatedLink';
 import { formatFlexibleDate } from '@/lib/japaneseDate';
+import { QrCodeImage } from '@/components/ui/QrCodeImage';
 
 const LINE_BASIC_ID = process.env.NEXT_PUBLIC_LINE_BASIC_ID;
 
@@ -293,13 +294,11 @@ export default function CustomerDetailPage() {
 
             {LINE_BASIC_ID ? (
               <div className="text-center">
-                <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(
-                    `https://line.me/R/oaMessage/${LINE_BASIC_ID}/?${lineToken}`,
-                  )}`}
+                <QrCodeImage
+                  value={`https://line.me/R/oaMessage/${LINE_BASIC_ID}/?${lineToken}`}
+                  size={180}
                   alt="LINE連携QRコード"
                   className="mx-auto"
-                  style={{ width: 180, height: 180 }}
                 />
                 <div className="mono mt-2 text-sm">{lineToken}</div>
               </div>

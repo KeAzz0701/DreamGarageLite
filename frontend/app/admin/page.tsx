@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, extractErrorMessage } from '@/lib/api';
+import { QrCodeImage } from '@/components/ui/QrCodeImage';
 
 interface CompanyRow {
   id: number;
@@ -1336,11 +1337,11 @@ export default function AdminPage() {
               このQRコードをスマホのカメラで読み取ると、会社コード・パスワードの入力なしで自動的にログインできます。
               {new Date(autoLoginQr.expiresAt).toLocaleString('ja-JP')}まで有効です。
             </p>
-            <img
-              src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(autoLoginQr.url)}`}
+            <QrCodeImage
+              value={autoLoginQr.url}
+              size={220}
               alt="自動ログインQRコード"
               className="mx-auto"
-              style={{ width: 220, height: 220 }}
             />
             <a
               href={autoLoginQr.url}
